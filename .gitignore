@@ -1,0 +1,4 @@
+chains/
+configs/
+docker-compose.env
+generated/

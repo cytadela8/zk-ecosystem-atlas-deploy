@@ -1,0 +1,94 @@
+name: local-reth-ecosystem
+
+services:
+  reth:
+    container_name: local-reth-ecosystem-reth
+    image: ghcr.io/paradigmxyz/reth:v1.8.2
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:8545:8545
+    volumes:
+      - type: volume
+        source: reth-data
+        target: /rethdata
+      - type: bind
+        source: ${ZKSYNC_ERA_DIR:?set ZKSYNC_ERA_DIR}/etc/reth/chaindata
+        target: /chaindata
+        read_only: true
+    command:
+      - node
+      - --dev
+      - --datadir
+      - /rethdata
+      - --http
+      - --http.addr
+      - 0.0.0.0
+      - --http.port
+      - "8545"
+      - --http.corsdomain
+      - "*"
+      - --chain
+      - /chaindata/reth_config
+      - --dev.block-time
+      - 1100ms
+
+  zkos-chain-a:
+    container_name: zkos-chain-a
+    image: ghcr.io/matter-labs/zksync-os-server:v0.15.1
+    user: "0:0"
+    restart: unless-stopped
+    depends_on:
+      - reth
+    ports:
+      - 127.0.0.1:3050:3050
+      - 127.0.0.1:3071:3071
+      - 127.0.0.1:3124:3124
+      - 127.0.0.1:3312:3312
+    volumes:
+      - type: volume
+        source: chain-a-data
+        target: /data
+      - type: bind
+        source: ${ECOSYSTEM_DIR:?set ECOSYSTEM_DIR}/chains/chain_a
+        target: /chain
+        read_only: true
+      - type: bind
+        source: ${SERVER_CONFIG_DIR:?set SERVER_CONFIG_DIR}/chain_a.yaml
+        target: /config.yaml
+        read_only: true
+    command:
+      - --config
+      - /config.yaml
+
+  zkos-chain-b:
+    container_name: zkos-chain-b
+    image: ghcr.io/matter-labs/zksync-os-server:v0.15.1
+    user: "0:0"
+    restart: unless-stopped
+    depends_on:
+      - reth
+    ports:
+      - 127.0.0.1:3051:3050
+      - 127.0.0.1:3072:3071
+      - 127.0.0.1:3125:3124
+      - 127.0.0.1:3313:3312
+    volumes:
+      - type: volume
+        source: chain-b-data
+        target: /data
+      - type: bind
+        source: ${ECOSYSTEM_DIR:?set ECOSYSTEM_DIR}/chains/chain_b
+        target: /chain
+        read_only: true
+      - type: bind
+        source: ${SERVER_CONFIG_DIR:?set SERVER_CONFIG_DIR}/chain_b.yaml
+        target: /config.yaml
+        read_only: true
+    command:
+      - --config
+      - /config.yaml
+
+volumes:
+  reth-data:
+  chain-a-data:
+  chain-b-data:
